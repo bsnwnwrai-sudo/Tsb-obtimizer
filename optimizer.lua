@@ -49,30 +49,32 @@ gridBtn.MouseButton1Click:Connect(function()
     gridBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 0)
 end)
 
--- 3. THE IMPROVED PURGE (Using your Thrown Folder Discovery)
+-- 3. -- [[ V6.2 LIGHTWEIGHT STABILITY PATCH ]]
 local activePurge = false
-local connection -- We save the connection to turn it off later
+local thrownFolder = workspace:FindFirstChild("Thrown")
 
 killThrown.MouseButton1Click:Connect(function()
     activePurge = not activePurge
-    local thrownFolder = workspace:FindFirstChild("Thrown")
     
     if activePurge then
         killThrown.Text = "PURGE: MAX"
         killThrown.BackgroundColor3 = Color3.fromRGB(0, 120, 0)
         
+        -- Use Debris service: It deletes items without lagging the physics engine
+        local Debris = game:GetService("Debris")
+        
         if thrownFolder then
-            thrownFolder:ClearAllChildren() -- Wipe current mess
-            -- This is the "Trapdoor": kills new rocks instantly as they arrive
-            connection = thrownFolder.ChildAdded:Connect(function(child)
-                task.wait() -- Micro-delay prevents Roblox from crashing
-                child:Destroy()
+            -- This version is "Silent" and won't lock your character
+            thrownFolder.ChildAdded:Connect(function(child)
+                if activePurge then
+                    -- 0 second delay, but handled by the engine's cleanup service
+                    Debris:AddItem(child, 0) 
+                end
             end)
         end
     else
         killThrown.Text = "PURGE: OFF"
         killThrown.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-        if connection then connection:Disconnect() end -- Stop watching
     end
 end)
 
